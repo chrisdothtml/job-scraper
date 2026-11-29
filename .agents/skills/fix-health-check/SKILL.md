@@ -39,7 +39,7 @@ The failed run above can be stale:
 
 - If a newer run in **Recent runs** succeeded, the failure is already fixed. Only its warnings still matter.
 - If a newer run failed, it is shown above, since the lines come from the most recent failure.
-- If the fix is in **Local commits not yet pushed**, the answer is "push".
+- If the fix is in **Local commits not yet pushed**, skip to Step 7 to release it.
 - Check each finding against the current `src/companies/seed.ts`, and against **Known warnings** at the bottom.
 
 For a specific run, or for warnings from a green run, grep that run's log the same way. Never read the whole log into context; it's long.
@@ -129,9 +129,40 @@ bun run test && bun run lint && bun run typecheck
 
 Optionally run the whole `bun run check-boards` locally. It hits every board, so pipe it to a file and grep the `FAIL`, `WARN` and summary lines. Avoid running it repeatedly; some boards rate-limit (NVIDIA has returned 429s).
 
-Commit each logical fix separately. Don't push unless the user asks. Report per company: what was wrong, the evidence (job counts, redirect, posting URL), and the fix. List anything left as a warning and why.
+Commit each logical fix separately (e.g. `fix(seed): move Browserbase to Greenhouse`, `fix(scrapers): ...`). Report per company: what was wrong, the evidence (job counts, redirect, posting URL), and the fix. List anything left as a warning and why.
 
 When a `WARN` company is confirmed to be on its correct board with genuinely no openings, add it to **Known warnings** below with the date, so the next run doesn't re-investigate it. Remove an entry once that company has jobs again or has been moved.
+
+## Step 7: Release
+
+Once the fixes are committed and verified, ship them as a patch release. Skip this step if nothing in `src/` changed (e.g. only **Known warnings** was updated); commit and push that alone.
+
+1. Bump the patch version in `package.json` (`0.3.1` -> `0.3.2`) and commit only that file with the message `Release vX.Y.Z`.
+2. Tag and push:
+   ```sh
+   git tag vX.Y.Z
+   git push origin main vX.Y.Z
+   ```
+3. Draft the GitHub release. Read the latest release first to match its wording and layout (`gh release view --json body -q .body`), then:
+
+   ```sh
+   gh release create vX.Y.Z --draft --title vX.Y.Z --notes-file "$TMPDIR/notes.md"
+   ```
+
+   Notes format, matching previous releases:
+
+   ```md
+   **Full Changelog**: https://github.com/chrisdothtml/job-scraper/compare/vPREV...vX.Y.Z
+
+   ### Fixes
+
+   - Browserbase now resolves to its Greenhouse board (`browserbaseinc`). It moved off Ashby, so its old board returned a `404`.
+   - Removed Hightouch from the seeded companies because its Greenhouse board no longer exists.
+   ```
+
+   One bullet per user-visible fix: what changed, then why, naming the board and slug. Use `### Features` / `### Other` sections only when there's something for them.
+
+Leave the release as a draft. Publishing it triggers `release.yml`, which publishes to npm, so the user publishes it themselves. Give them the draft's URL.
 
 ## Known warnings
 

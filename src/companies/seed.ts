@@ -721,12 +721,6 @@ export const seedCompanies: Company[] = [
     homepage: 'https://www.lyft.com',
   },
   {
-    name: 'Magical',
-    scraper: 'AshbyScraper',
-    slug: 'magical',
-    homepage: 'http://getmagical.com',
-  },
-  {
     name: 'Marble',
     scraper: 'AshbyScraper',
     slug: 'marble',
